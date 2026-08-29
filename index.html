@@ -1,0 +1,1064 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>주사제 재고 체크</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap">
+
+<style id="app-css">
+:root{
+  --bg:#F1F5F3;
+  --surface:#FFFFFF;
+  --surface-2:#E7EDEA;
+  --ink:#11201C;
+  --ink-2:#4B5D58;
+  --ink-3:#7D8E89;
+  --line:#D5DEDA;
+  --line-2:#C2CDC8;
+  --accent:#0E6B62;
+  --accent-soft:#DAEBE7;
+  --warn:#9C540A;
+  --warn-soft:#F8E9D6;
+  --shadow:0 1px 2px rgba(17,32,28,.06), 0 6px 18px -10px rgba(17,32,28,.18);
+  --sans:"IBM Plex Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1412;
+    --surface:#161F1D;
+    --surface-2:#1F2A27;
+    --ink:#E3ECE9;
+    --ink-2:#9CAFAA;
+    --ink-3:#6D817C;
+    --line:#293733;
+    --line-2:#384843;
+    --accent:#5AD2C0;
+    --accent-soft:#10312C;
+    --warn:#E5AC63;
+    --warn-soft:#33260F;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 18px -10px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1412;
+  --surface:#161F1D;
+  --surface-2:#1F2A27;
+  --ink:#E3ECE9;
+  --ink-2:#9CAFAA;
+  --ink-3:#6D817C;
+  --line:#293733;
+  --line-2:#384843;
+  --accent:#5AD2C0;
+  --accent-soft:#10312C;
+  --warn:#E5AC63;
+  --warn-soft:#33260F;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 18px -10px rgba(0,0,0,.6);
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.5;
+  -webkit-text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.eyebrow{
+  font-family:var(--mono);font-size:10.5px;font-weight:500;
+  letter-spacing:.04em;color:var(--ink-3);
+}
+
+/* ---------- shell ---------- */
+.app{max-width:720px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+.topbar{
+  position:sticky;top:0;z-index:30;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-main{display:flex;align-items:center;gap:12px;padding:12px 16px 10px}
+.brand{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.brand h1{
+  margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.brand .sub{font-size:11.5px;color:var(--ink-3);font-family:var(--mono);letter-spacing:.02em}
+.icon-btn{
+  width:38px;height:38px;flex:none;display:grid;place-items:center;
+  border:1px solid var(--line);border-radius:var(--r);
+  background:var(--surface);color:var(--ink-2);
+}
+.icon-btn:active{background:var(--surface-2)}
+.icon-btn svg{width:18px;height:18px}
+
+main{flex:1;padding:2px 10px 84px}
+.screen{display:none}
+.screen.on{display:block}
+
+/* ---------- group ---------- */
+.group{margin:11px 0 0}
+.group-head{display:flex;align-items:baseline;gap:8px;padding:2px 5px 4px}
+.group-head .eyebrow{color:var(--ink-2);font-size:10.5px;font-weight:600}
+.group-head .count{font-family:var(--mono);font-size:10px;color:var(--ink-3);flex:none;margin-left:auto}
+.stack{display:flex;flex-direction:column;gap:3px}
+
+/* ---------- item ---------- */
+.item{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-left:3px solid transparent;
+  border-radius:7px;
+  padding:3px 5px 3px 8px;
+  box-shadow:none;
+  display:flex;align-items:center;gap:8px;
+}
+.item[data-on="1"]{
+  border-left-color:var(--warn);
+  background:color-mix(in srgb, var(--warn-soft) 34%, var(--surface));
+}
+.item-name{flex:1;min-width:0}
+.item-name h3{
+  margin:0;font-size:15px;font-weight:600;letter-spacing:-.005em;line-height:1.25;
+}
+.item-name .note{
+  display:block;font-size:10.5px;color:var(--warn);font-weight:500;line-height:1.35;
+}
+.parcol{
+  flex:none;display:flex;align-items:baseline;justify-content:flex-end;gap:3px;
+  min-width:54px;padding:2px 7px;border-radius:6px;
+  background:var(--accent-soft);
+}
+.parcol .lbl{font-family:var(--mono);font-size:9.5px;color:var(--ink-3);letter-spacing:.02em}
+.parcol .n{
+  font-family:var(--mono);font-variant-numeric:tabular-nums;
+  font-size:15px;font-weight:600;color:var(--accent);line-height:1.2;
+}
+.parcol .u{font-size:10px;color:var(--ink-3);margin-left:-1px}
+.stepper{
+  display:flex;align-items:stretch;
+  border:1px solid var(--line-2);border-radius:7px;
+  background:var(--bg);overflow:hidden;flex:none;
+}
+.stepper button{
+  width:34px;flex:none;display:grid;place-items:center;
+  font-size:17px;font-weight:400;color:var(--ink-2);line-height:1;
+}
+.stepper button:active{background:var(--surface-2)}
+.stepper input{
+  width:38px;flex:none;text-align:center;
+  border:none;border-left:1px solid var(--line-2);border-right:1px solid var(--line-2);
+  background:var(--surface);
+  font-family:var(--mono);font-variant-numeric:tabular-nums;
+  font-size:15px;font-weight:500;padding:4px 0;outline:none;
+  -moz-appearance:textfield;color:var(--ink-3);
+}
+.stepper input::-webkit-outer-spin-button,
+.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.item[data-on="1"] .stepper input{color:var(--warn);font-weight:600}
+
+/* ---------- empty ---------- */
+.empty{text-align:center;padding:56px 24px;color:var(--ink-3)}
+.empty p{margin:6px 0 0;font-size:13.5px;line-height:1.6}
+.empty .big{font-size:15px;color:var(--ink-2);font-weight:500}
+
+/* ---------- bottom dock ---------- */
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  display:flex;justify-content:center;
+  padding:0 12px calc(10px + env(safe-area-inset-bottom));
+  pointer-events:none;
+}
+.dock-inner{
+  width:100%;max-width:696px;pointer-events:auto;
+  background:color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 10px 30px -12px rgba(17,32,28,.35);
+  overflow:hidden;
+}
+.summary{
+  display:flex;align-items:center;gap:11px;
+  padding:8px 10px 8px 14px;
+  font-size:12.5px;color:var(--ink-2);
+}
+.summary .k{display:flex;align-items:baseline;gap:5px}
+.summary .k b{font-family:var(--mono);font-size:16px;font-weight:600;color:var(--ink)}
+.summary .k.warn b{color:var(--warn)}
+.summary .go{
+  margin-left:auto;background:var(--accent);color:#fff;
+  border-radius:8px;padding:9px 15px;font-size:13.5px;font-weight:600;
+}
+.summary .go[disabled]{background:var(--surface-2);color:var(--ink-3)}
+:root[data-theme="dark"] .summary .go{color:#06231F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .summary .go{color:#06231F}}
+:root[data-theme="dark"] .summary .go[disabled]{color:var(--ink-3)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .summary .go[disabled]{color:var(--ink-3)}}
+
+/* ---------- order sheet ---------- */
+.sheet-head{padding:18px 6px 12px}
+.sheet-head h2{margin:4px 0 0;font-size:22px;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.sheet-head p{margin:6px 0 0;font-size:13px;color:var(--ink-2)}
+.ord{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  display:flex;align-items:center;gap:10px;padding:8px 10px;box-shadow:var(--shadow);
+}
+.ord .who{flex:1;min-width:0}
+.ord .who h4{margin:0;font-size:15px;font-weight:600;line-height:1.35}
+.ord .who p{margin:1px 0 0;font-size:11.5px;color:var(--ink-3);font-family:var(--mono)}
+.ord .mini{
+  display:flex;align-items:center;border:1px solid var(--line-2);
+  border-radius:8px;overflow:hidden;background:var(--bg);flex:none;
+}
+.ord .mini button{width:34px;height:34px;display:grid;place-items:center;font-size:17px;color:var(--ink-2)}
+.ord .mini input{
+  width:44px;text-align:center;border:none;
+  border-left:1px solid var(--line-2);border-right:1px solid var(--line-2);
+  background:var(--surface);font-family:var(--mono);font-size:15px;font-weight:600;
+  padding:7px 0;outline:none;-moz-appearance:textfield;
+}
+.ord .mini input::-webkit-outer-spin-button,.ord .mini input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ord .unit{font-family:var(--mono);font-size:11px;color:var(--ink-3);flex:none;min-width:20px}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 15px;border-radius:var(--r);
+  border:1px solid var(--line);background:var(--surface);
+  font-size:13.5px;font-weight:500;color:var(--ink);
+}
+.btn svg{width:16px;height:16px}
+.btn:active{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+:root[data-theme="dark"] .btn.primary{color:#06231F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#06231F}}
+.btn.grow{flex:1}
+.btn.danger{color:#A32B22;border-color:rgba(163,43,34,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.danger{color:#F09287;border-color:rgba(240,146,135,.35)}}
+:root[data-theme="dark"] .btn.danger{color:#F09287;border-color:rgba(240,146,135,.35)}
+
+.preview{
+  margin-top:14px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r);padding:13px 14px;
+  font-family:var(--mono);font-size:12px;line-height:1.75;
+  white-space:pre-wrap;word-break:break-word;color:var(--ink-2);
+  max-height:300px;overflow:auto;
+}
+
+/* ---------- manage ---------- */
+.mg{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;box-shadow:var(--shadow);
+}
+.mg .who{flex:1;min-width:0}
+.mg .who h4{margin:0;font-size:15px;font-weight:600;line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg .who p{margin:1px 0 0;font-size:11.5px;color:var(--ink-3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg .parbox{
+  flex:none;text-align:center;border:1px solid var(--line);border-radius:8px;
+  padding:3px 9px;background:var(--bg);
+}
+.mg .parbox span{display:block;font-size:9px;font-family:var(--mono);color:var(--ink-3)}
+.mg .parbox b{font-family:var(--mono);font-size:15px;font-weight:500}
+.mg .mv{display:flex;flex-direction:column;flex:none}
+.mg .mv button{width:30px;height:22px;display:grid;place-items:center;color:var(--ink-3);font-size:11px}
+
+/* ---------- modal ---------- */
+.scrim{
+  position:fixed;inset:0;z-index:60;background:rgba(10,20,18,.45);
+  display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px);
+}
+.scrim.on{display:flex}
+.modal{
+  width:100%;max-width:560px;max-height:92dvh;overflow:auto;
+  background:var(--bg);border:1px solid var(--line);
+  border-radius:16px 16px 0 0;
+  padding:8px 18px calc(20px + env(safe-area-inset-bottom));
+}
+@media (min-width:600px){
+  .scrim{align-items:center}
+  .modal{border-radius:16px}
+}
+.grabber{width:38px;height:4px;border-radius:99px;background:var(--line-2);margin:6px auto 12px}
+.modal h2{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.modal .lead{margin:0 0 14px;font-size:12.5px;color:var(--ink-3)}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+.field label{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;color:var(--ink-3)}
+.field input,.field select{
+  border:1px solid var(--line);background:var(--surface);
+  border-radius:9px;padding:10px 11px;font-size:15px;outline:none;width:100%;
+}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu-list{display:flex;flex-direction:column;gap:1px;margin:6px 0 4px}
+.menu-list button{
+  display:flex;align-items:center;gap:12px;text-align:left;
+  padding:13px 12px;border-radius:9px;background:var(--surface);
+  border:1px solid var(--line);font-size:14.5px;
+}
+.menu-list button:active{background:var(--surface-2)}
+.menu-list button svg{width:18px;height:18px;color:var(--ink-3);flex:none}
+.menu-list button .desc{display:block;font-size:11.5px;color:var(--ink-3);font-weight:400;margin-top:1px}
+.menu-list button.danger{color:#A32B22}
+.menu-list button.danger svg{color:#A32B22}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .menu-list button.danger,
+:root:not([data-theme="light"]) .menu-list button.danger svg{color:#F09287}}
+:root[data-theme="dark"] .menu-list button.danger,
+:root[data-theme="dark"] .menu-list button.danger svg{color:#F09287}
+
+.toast{
+  position:fixed;left:50%;bottom:104px;transform:translate(-50%,10px);
+  z-index:80;background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:999px;font-size:13px;font-weight:500;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  max-width:88vw;text-align:center;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+@media print{
+  .topbar,.dock,.actions,.chips,.searchrow{display:none!important}
+  body{background:#fff}
+  main{padding:0}
+  .preview{max-height:none;border:none;padding:0;color:#000}
+}
+</style>
+
+<div id="root">
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-main">
+      <button class="icon-btn" id="btn-back" title="뒤로" aria-label="뒤로" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="brand">
+        <h1 id="scr-title">주사제 재고 체크</h1>
+        <div class="sub" id="scr-sub">—</div>
+      </div>
+      <button class="icon-btn" id="btn-new" title="주문 내역 지우기" aria-label="주문 내역 지우기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-menu" title="메뉴" aria-label="메뉴">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="screen on" id="screen-count"></section>
+    <section class="screen" id="screen-order"></section>
+    <section class="screen" id="screen-manage"></section>
+  </main>
+</div>
+
+<div class="dock">
+  <div class="dock-inner">
+    <div class="summary" id="summary"></div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script id="app-data" type="application/json">
+{"savedAt":0,"groups":["약제실 윗칸","약제실 아래 주사제 칸1","약제실 아랫칸2","약제실 서랍1","약제실 서랍2","냉장고 문서랍","냉장고 윗쪽 흰바구니","냉장고 두번째칸 아래 검은색바구니","냉장고 두번째칸 왼쪽","세번째칸 오른쪽","향정 약물 보관 창고 내 - 비향정마취제","임병실 냉장고"],"drugs":[
+{"id":"a01","name":"프리보맥스","par":39,"unit":"","group":"약제실 윗칸","note":"한 줄 남았을 때 39개 주문"},
+{"id":"a02","name":"타우린","par":4,"unit":"","group":"약제실 윗칸","note":""},
+
+{"id":"b01","name":"케프라","par":2,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b02","name":"리도카인","par":2,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b03","name":"라식스","par":3,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b04","name":"프라그민","par":3,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b05","name":"트롤주","par":3,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b06","name":"멕쿨주","par":3,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b07","name":"페닐에프린","par":2,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b08","name":"에페드린","par":2,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b09","name":"에피네프린","par":2,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b10","name":"글리코피롤레이트","par":2,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b11","name":"아트로핀","par":2,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b12","name":"유니설암","par":6,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b13","name":"헤파린나트륨","par":1,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b14","name":"메로페넴","par":2,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b15","name":"세파졸린","par":3,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b16","name":"세포탁심","par":3,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b17","name":"메타캄","par":3,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b18","name":"모틴","par":6,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b19","name":"비타민k주사액","par":1,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b20","name":"아미카신","par":1,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+{"id":"b21","name":"도부타민","par":2,"unit":"","group":"약제실 아래 주사제 칸1","note":""},
+
+{"id":"c01","name":"아스코브르산","par":2,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c02","name":"넥시움","par":3,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c03","name":"도파민","par":1,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c04","name":"뮤테란","par":4,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c05","name":"덱사","par":3,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c06","name":"겐타","par":5,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c07","name":"헤파멜즈","par":4,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c08","name":"노르에피네프린","par":4,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c09","name":"온단세트론","par":3,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c10","name":"삐콤헥사","par":3,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c11","name":"에페린","par":1,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c12","name":"프레드니솔론","par":1,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c13","name":"하이코민","par":2,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c14","name":"타치온","par":2,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c15","name":"호의주","par":2,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c16","name":"프로롱갈","par":2,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c17","name":"마보실","par":2,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c18","name":"바이트릴","par":2,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c19","name":"페니라민","par":1,"unit":"","group":"약제실 아랫칸2","note":""},
+{"id":"c20","name":"트라넥삼산","par":1,"unit":"","group":"약제실 아랫칸2","note":""},
+
+{"id":"d01","name":"KCL","par":1,"unit":"박스","group":"약제실 서랍1","note":""},
+{"id":"d02","name":"포도당","par":1,"unit":"박스","group":"약제실 서랍1","note":""},
+{"id":"d03","name":"탄산수소나트륨","par":1,"unit":"박스","group":"약제실 서랍1","note":""},
+
+{"id":"e01","name":"인산이수소칼륨 (포스텐)","par":1,"unit":"박스","group":"약제실 서랍2","note":""},
+{"id":"e02","name":"염화나트륨","par":1,"unit":"박스","group":"약제실 서랍2","note":""},
+{"id":"e03","name":"칼슘글류코네이트","par":1,"unit":"박스","group":"약제실 서랍2","note":""},
+
+{"id":"f01","name":"네스프","par":4,"unit":"","group":"냉장고 문서랍","note":""},
+{"id":"f02","name":"바소","par":2,"unit":"","group":"냉장고 문서랍","note":""},
+{"id":"f03","name":"시냑텐","par":2,"unit":"","group":"냉장고 문서랍","note":""},
+{"id":"f04","name":"데스모프레신","par":1,"unit":"","group":"냉장고 문서랍","note":""},
+{"id":"f05","name":"자이코탈 (DOCP)","par":1,"unit":"","group":"냉장고 문서랍","note":""},
+
+{"id":"g01","name":"사이토포인트 10mg","par":2,"unit":"","group":"냉장고 윗쪽 흰바구니","note":""},
+{"id":"g02","name":"사이토포인트 20mg","par":2,"unit":"","group":"냉장고 윗쪽 흰바구니","note":""},
+{"id":"g03","name":"사이토포인트 30mg","par":2,"unit":"","group":"냉장고 윗쪽 흰바구니","note":""},
+{"id":"g04","name":"사이토포인트 40mg","par":2,"unit":"","group":"냉장고 윗쪽 흰바구니","note":""},
+
+{"id":"h01","name":"오메가","par":1,"unit":"","group":"냉장고 두번째칸 아래 검은색바구니","note":""},
+{"id":"h02","name":"류코스팀","par":1,"unit":"","group":"냉장고 두번째칸 아래 검은색바구니","note":""},
+
+{"id":"i01","name":"리브렐라","par":2,"unit":"","group":"냉장고 두번째칸 왼쪽","note":""},
+{"id":"i02","name":"솔렌시아","par":2,"unit":"","group":"냉장고 두번째칸 왼쪽","note":""},
+
+{"id":"j01","name":"컨베니아","par":2,"unit":"","group":"세번째칸 오른쪽","note":""},
+
+{"id":"k01","name":"자일라진","par":1,"unit":"","group":"향정 약물 보관 창고 내 - 비향정마취제","note":""},
+{"id":"k02","name":"아티파","par":1,"unit":"","group":"향정 약물 보관 창고 내 - 비향정마취제","note":""},
+{"id":"k03","name":"알팍산","par":1,"unit":"","group":"향정 약물 보관 창고 내 - 비향정마취제","note":""},
+{"id":"k04","name":"메데토미딘","par":1,"unit":"","group":"향정 약물 보관 창고 내 - 비향정마취제","note":""},
+{"id":"k05","name":"날록손","par":2,"unit":"","group":"향정 약물 보관 창고 내 - 비향정마취제","note":""},
+{"id":"k06","name":"플루마제닐","par":2,"unit":"","group":"향정 약물 보관 창고 내 - 비향정마취제","note":""},
+
+{"id":"l01","name":"로큐","par":2,"unit":"박스","group":"임병실 냉장고","note":""}
+]}
+</script>
+
+<script id="app-js">
+(function () {
+  "use strict";
+
+  /* Captured before any rendering, so it is exactly the authored markup.
+     Used to rebuild this page when saving the drug list back into it. */
+  var SHELL = document.getElementById("root").outerHTML;
+  var FONT_HREF = "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap";
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+
+  var K_MASTER = "inj.master.v2";
+  var K_ORDER = "inj.order.v2";
+
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+
+  /* ---------- state ---------- */
+  var seed = {};
+  try { seed = JSON.parse($("#app-data").textContent || "{}"); } catch (e) { seed = {}; }
+  if (!Array.isArray(seed.drugs)) seed = { savedAt: 0, groups: [], drugs: [] };
+
+  var local = store.get(K_MASTER);
+  var master = (local && Array.isArray(local.drugs) && (local.savedAt || 0) >= (seed.savedAt || 0)) ? local : seed;
+  master = { savedAt: master.savedAt || 0, groups: master.groups || [], drugs: master.drugs.slice() };
+
+  /* order.items[id] = 주문 수량 (0 이하이면 주문 안 함) */
+  var order = store.get(K_ORDER) || { startedAt: Date.now(), items: {} };
+  if (!order.items) order.items = {};
+
+  var view = { tab: "count" };
+
+  var saveMaster = function () { master.savedAt = Date.now(); store.set(K_MASTER, master); };
+  var saveOrder = function () { store.set(K_ORDER, order); };
+
+  /* ---------- derived ---------- */
+  function groupsOf(list) {
+    var seen = [], i;
+    for (i = 0; i < (master.groups || []).length; i++) {
+      if (list.some(function (d) { return (d.group || "기타") === master.groups[i]; })) seen.push(master.groups[i]);
+    }
+    list.forEach(function (d) {
+      var g = d.group || "기타";
+      if (seen.indexOf(g) < 0) seen.push(g);
+    });
+    return seen;
+  }
+
+  function qty(id) { return Math.max(0, Number(order.items[id]) || 0); }
+
+  function setQty(id, v) {
+    var n = Math.max(0, Math.floor(Number(v) || 0));
+    if (n > 0) order.items[id] = n; else delete order.items[id];
+    saveOrder();
+  }
+
+  function orderList() {
+    return master.drugs.filter(function (d) { return qty(d.id) > 0; });
+  }
+
+  function stats() {
+    var ol = orderList();
+    return {
+      total: master.drugs.length,
+      items: ol.length,
+      sum: ol.reduce(function (a, d) { return a + qty(d.id); }, 0)
+    };
+  }
+
+  /* ---------- toast ---------- */
+  var tTimer;
+  function toast(msg) {
+    var el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("on");
+    clearTimeout(tTimer);
+    tTimer = setTimeout(function () { el.classList.remove("on"); }, 2200);
+  }
+
+  /* ---------- count screen ---------- */
+  function renderCount() {
+    var list = master.drugs;
+    var host = $("#screen-count");
+    if (!list.length) {
+      host.innerHTML = '<div class="empty"><p class="big">약물 목록이 비어 있습니다</p>' +
+        '<p>메뉴(≡) → <b>약물 관리</b>에서 약물과 구비수량을 등록해 주세요.</p></div>';
+      return;
+    }
+
+    var html = "";
+    groupsOf(list).forEach(function (g) {
+      var items = list.filter(function (d) { return (d.group || "기타") === g; });
+      if (!items.length) return;
+      var on = items.filter(function (d) { return qty(d.id) > 0; }).length;
+      html += '<section class="group"><div class="group-head"><span class="eyebrow">' + esc(g) + "</span>" +
+        '<span class="count">' + (on ? "주문 " + on : items.length + "종") + "</span></div><div class=\"stack\">";
+      items.forEach(function (d) { html += itemHTML(d); });
+      html += "</div></section>";
+    });
+    host.innerHTML = html;
+  }
+
+  function itemHTML(d) {
+    var n = qty(d.id);
+    return '<article class="item" data-on="' + (n > 0 ? 1 : 0) + '" data-id="' + esc(d.id) + '">' +
+      '<div class="item-name"><h3>' + esc(d.name) + "</h3>" +
+      (d.note ? '<span class="note">' + esc(d.note) + "</span>" : "") +
+      "</div>" +
+      '<div class="parcol"><span class="lbl">구비</span><span class="n">' + (Number(d.par) || 0) + "</span>" +
+      (d.unit ? '<span class="u">' + esc(d.unit) + "</span>" : "") + "</div>" +
+      '<div class="stepper">' +
+      '<button data-act="dec" aria-label="' + esc(d.name) + ' 주문 줄이기">−</button>' +
+      '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="1" ' +
+      'aria-label="' + esc(d.name) + ' 주문 수량" value="' + n + '">' +
+      '<button data-act="inc" aria-label="' + esc(d.name) + ' 주문 늘리기">+</button></div>' +
+      "</article>";
+  }
+
+  /* Patch one row in place so typing never loses focus. */
+  function refreshItem(id) {
+    var el = $('.item[data-id="' + id + '"]', $("#screen-count"));
+    if (!el) return;
+    el.setAttribute("data-on", qty(id) > 0 ? 1 : 0);
+
+    var sec = el.closest(".group");
+    if (!sec) return;
+    var ids = $$(".item", sec).map(function (x) { return x.dataset.id; });
+    var on = ids.filter(function (x) { return qty(x) > 0; }).length;
+    var tally = $(".count", sec);
+    if (tally) tally.textContent = on ? "주문 " + on : ids.length + "종";
+  }
+
+  /* ---------- order screen ---------- */
+  function renderOrder() {
+    var ol = orderList();
+    var host = $("#screen-order");
+    var s = stats();
+
+    var head = '<div class="sheet-head"><span class="eyebrow">발주 목록</span>' +
+      "<h2>주문할 주사제</h2><p>" +
+      (ol.length ? "총 <b>" + s.items + "</b>품목 · <b>" + s.sum + "</b>개" : "주문할 품목이 없습니다.") +
+      "</p></div>";
+
+    if (!ol.length) {
+      host.innerHTML = head + '<div class="empty"><p class="big">아직 담긴 품목이 없습니다</p>' +
+        "<p>재고 체크 탭에서 주문할 수량을 올리면<br>여기에 모입니다.</p></div>";
+      return;
+    }
+
+    var html = head;
+    groupsOf(ol).forEach(function (g) {
+      var items = ol.filter(function (d) { return (d.group || "기타") === g; });
+      if (!items.length) return;
+      html += '<section class="group"><div class="group-head"><span class="eyebrow">' + esc(g) + "</span>" +
+        '<span class="count">' + items.length + "품목</span></div><div class=\"stack\">";
+      items.forEach(function (d) {
+        html += '<div class="ord" data-id="' + esc(d.id) + '">' +
+          '<div class="who"><h4>' + esc(d.name) + "</h4><p>구비 " + (Number(d.par) || 0) + esc(d.unit || "") + "</p></div>" +
+          '<div class="mini"><button data-act="dec" aria-label="줄이기">−</button>' +
+          '<input type="number" inputmode="numeric" min="0" step="1" value="' + qty(d.id) + '" aria-label="' + esc(d.name) + ' 주문 수량">' +
+          '<button data-act="inc" aria-label="늘리기">+</button></div>' +
+          '<span class="unit">' + esc(d.unit || "") + "</span></div>";
+      });
+      html += "</div></section>";
+    });
+
+    html += '<div class="actions">' +
+      '<button class="btn primary grow" id="o-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A1.5 1.5 0 0 0 5.5 15"/></svg>주문서 복사</button>' +
+      '<button class="btn" id="o-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 13v6.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>공유</button>' +
+      '<button class="btn" id="o-print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 14h10v6H7z"/></svg>인쇄</button>' +
+      "</div>";
+
+    html += '<span class="eyebrow" style="display:block;margin-top:4px">복사되는 내용</span>' +
+      '<div class="preview" id="o-preview">' + esc(orderText()) + "</div>";
+
+    host.innerHTML = html;
+  }
+
+  function orderText() {
+    var ol = orderList();
+    if (!ol.length) return "주문할 품목이 없습니다.";
+    var d = new Date();
+    var stamp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    var lines = ["주사제 발주 요청 (" + stamp + ")", ""];
+    groupsOf(ol).forEach(function (g) {
+      var items = ol.filter(function (x) { return (x.group || "기타") === g; });
+      if (!items.length) return;
+      lines.push("[" + g + "]");
+      items.forEach(function (x) { lines.push("- " + x.name + " × " + qty(x.id) + (x.unit || "")); });
+      lines.push("");
+    });
+    var s = stats();
+    lines.push("총 " + s.items + "품목 / " + s.sum + "개");
+    return lines.join("\n");
+  }
+
+  /* ---------- manage screen ---------- */
+  function renderManage() {
+    var host = $("#screen-manage");
+    var list = master.drugs;
+
+    var html = '<div class="sheet-head"><span class="eyebrow">약물 마스터</span>' +
+      "<h2>약물 · 구비수량</h2><p>항목을 눌러 이름·구비수량·위치를 수정합니다. 총 " +
+      master.drugs.length + "종.</p></div>";
+
+    html += '<div class="actions" style="margin-top:0">' +
+      '<button class="btn primary" id="m-add">+ 약물 추가</button>' +
+      '<button class="btn" id="m-save">기기 간 저장</button>' +
+      "</div>";
+
+    if (!list.length) {
+      html += '<div class="empty"><p class="big">약물이 없습니다</p><p>위 <b>약물 추가</b>로 등록해 주세요.</p></div>';
+      host.innerHTML = html;
+      return;
+    }
+
+    groupsOf(list).forEach(function (g) {
+      var items = list.filter(function (d) { return (d.group || "기타") === g; });
+      if (!items.length) return;
+      html += '<section class="group"><div class="group-head"><span class="eyebrow">' + esc(g) + "</span>" +
+        '<span class="count">' + items.length + "종</span></div><div class=\"stack\">";
+      items.forEach(function (d) {
+        html += '<div class="mg" data-id="' + esc(d.id) + '">' +
+          '<div class="who" data-act="edit"><h4>' + esc(d.name) + "</h4>" +
+          (d.note ? "<p>" + esc(d.note) + "</p>" : "") + "</div>" +
+          '<div class="parbox" data-act="edit"><span>구비</span><b>' + (Number(d.par) || 0) + "</b></div>" +
+          '<div class="mv"><button data-act="up" aria-label="위로">▲</button>' +
+          '<button data-act="down" aria-label="아래로">▼</button></div></div>';
+      });
+      html += "</div></section>";
+    });
+
+    host.innerHTML = html;
+  }
+
+  /* ---------- chrome ---------- */
+  function renderChrome() {
+    var s = stats();
+    var titles = { count: "주사제 재고 체크", order: "주문서", manage: "약물 관리" };
+    $("#scr-title").textContent = titles[view.tab];
+    $("#scr-sub").textContent = view.tab === "manage"
+      ? master.drugs.length + "종 등록됨"
+      : (s.items ? s.items + "품목 · " + s.sum + "개 담김" : master.drugs.length + "종 · 담긴 품목 없음");
+
+    $("#btn-back").hidden = view.tab === "count";
+    $("#btn-new").hidden = view.tab !== "count";
+
+    $("#summary").innerHTML =
+      '<span class="k warn">주문 <b>' + s.items + "</b>품목</span>" +
+      '<span class="k">수량 <b>' + s.sum + "</b></span>" +
+      (view.tab === "count"
+        ? '<button class="go" data-go="order"' + (s.items ? "" : " disabled") + ">주문서 보기</button>"
+        : "");
+  }
+
+  function render() {
+    $$(".screen").forEach(function (el) { el.classList.remove("on"); });
+    $("#screen-" + view.tab).classList.add("on");
+    if (view.tab === "count") renderCount();
+    else if (view.tab === "order") renderOrder();
+    else renderManage();
+    renderChrome();
+  }
+
+  function go(tab) {
+    view.tab = tab;
+    window.scrollTo(0, 0);
+    render();
+  }
+
+  /* ---------- count interactions ---------- */
+  $("#screen-count").addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    var art = btn.closest(".item");
+    var id = art.dataset.id;
+    var next = btn.dataset.act === "inc" ? qty(id) + 1 : qty(id) - 1;
+    setQty(id, next);
+    $("input", art).value = qty(id);
+    refreshItem(id);
+    renderChrome();
+  });
+
+  $("#screen-count").addEventListener("input", function (e) {
+    if (e.target.tagName !== "INPUT") return;
+    var art = e.target.closest(".item");
+    setQty(art.dataset.id, e.target.value);
+    refreshItem(art.dataset.id);
+    renderChrome();
+  });
+
+  $("#screen-count").addEventListener("focusin", function (e) {
+    if (e.target.tagName === "INPUT") e.target.select();
+  });
+
+  /* ---------- order interactions ---------- */
+  $("#screen-order").addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+
+    if (btn.id === "o-copy") { copyText(orderText()); return; }
+    if (btn.id === "o-print") { window.print(); return; }
+    if (btn.id === "o-share") {
+      if (navigator.share) navigator.share({ title: "주사제 발주 요청", text: orderText() }).catch(function () {});
+      else copyText(orderText());
+      return;
+    }
+
+    var row = btn.closest(".ord");
+    if (!row) return;
+    var id = row.dataset.id;
+    setQty(id, btn.dataset.act === "inc" ? qty(id) + 1 : qty(id) - 1);
+    if (qty(id) === 0) { renderOrder(); renderChrome(); return; }
+    $("input", row).value = qty(id);
+    $("#o-preview").textContent = orderText();
+    renderChrome();
+  });
+
+  $("#screen-order").addEventListener("input", function (e) {
+    if (e.target.tagName !== "INPUT") return;
+    var row = e.target.closest(".ord");
+    if (!row) return;
+    setQty(row.dataset.id, e.target.value);
+    $("#o-preview").textContent = orderText();
+    renderChrome();
+  });
+
+  function copyText(t) {
+    var done = function () { toast("주문서를 복사했습니다"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done, function () { fallbackCopy(t, done); });
+    } else fallbackCopy(t, done);
+  }
+  function fallbackCopy(t, done) {
+    var ta = document.createElement("textarea");
+    ta.value = t;
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch (e) { toast("복사에 실패했습니다. 아래 내용을 길게 눌러 선택하세요."); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- manage interactions ---------- */
+  $("#screen-manage").addEventListener("click", function (e) {
+    if (e.target.closest("#m-add")) { openEditor(null); return; }
+    if (e.target.closest("#m-save")) { publishMaster(); return; }
+
+    var hit = e.target.closest("[data-act]");
+    if (!hit) return;
+    var row = hit.closest(".mg");
+    if (!row) return;
+    var id = row.dataset.id;
+
+    if (hit.dataset.act === "edit") { openEditor(id); return; }
+
+    var i = master.drugs.findIndex(function (d) { return d.id === id; });
+    var g = master.drugs[i].group || "기타";
+    var dir = hit.dataset.act === "up" ? -1 : 1;
+    var j = i + dir;
+    while (j >= 0 && j < master.drugs.length && (master.drugs[j].group || "기타") !== g) j += dir;
+    if (j < 0 || j >= master.drugs.length) return;
+    var tmp = master.drugs[i];
+    master.drugs[i] = master.drugs[j];
+    master.drugs[j] = tmp;
+    saveMaster();
+    renderManage();
+  });
+
+  /* ---------- modal ---------- */
+  function openModal(html) {
+    $("#modal").innerHTML = '<div class="grabber"></div>' + html;
+    $("#scrim").classList.add("on");
+  }
+  function closeModal() { $("#scrim").classList.remove("on"); $("#modal").innerHTML = ""; }
+  $("#scrim").addEventListener("click", function (e) { if (e.target.id === "scrim") closeModal(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+  function openEditor(id) {
+    var d = id ? master.drugs.filter(function (x) { return x.id === id; })[0] : null;
+    var gs = groupsOf(master.drugs);
+    (master.groups || []).forEach(function (g) { if (gs.indexOf(g) < 0) gs.push(g); });
+
+    var opts = gs.map(function (g) {
+      return '<option value="' + esc(g) + '"' + (d && (d.group || "") === g ? " selected" : "") + ">" + esc(g) + "</option>";
+    }).join("");
+
+    openModal(
+      "<h2>" + (d ? "약물 수정" : "약물 추가") + "</h2>" +
+      '<p class="lead">구비수량은 “항상 이만큼은 있어야 한다”는 수량입니다.</p>' +
+      '<div class="field"><label>약물명</label><input id="f-name" value="' + esc(d ? d.name : "") + '" placeholder="예: 케프라"></div>' +
+      '<div class="row2">' +
+      '<div class="field"><label>구비수량</label><input id="f-par" type="number" inputmode="numeric" min="0" value="' + (d ? Number(d.par) || 0 : 1) + '"></div>' +
+      '<div class="field"><label>단위 (비우면 개)</label><input id="f-unit" value="' + esc(d ? d.unit : "") + '" placeholder="박스"></div>' +
+      "</div>" +
+      '<div class="field"><label>보관 위치</label><select id="f-group">' + opts +
+      '<option value="__new">+ 새 위치…</option></select></div>' +
+      '<div class="field" id="f-newgroup-wrap" hidden><label>새 위치 이름</label><input id="f-newgroup" placeholder="예: 처치실 서랍"></div>' +
+      '<div class="field"><label>메모 (선택)</label><input id="f-memo" value="' + esc(d ? d.note : "") + '" placeholder="예: 한 줄 남았을 때 39개 주문"></div>' +
+      '<div class="actions">' +
+      '<button class="btn primary grow" id="f-ok">저장</button>' +
+      '<button class="btn" id="f-cancel">취소</button>' +
+      (d ? '<button class="btn danger" id="f-del">삭제</button>' : "") +
+      "</div>"
+    );
+
+    $("#f-group").addEventListener("change", function () {
+      $("#f-newgroup-wrap").hidden = this.value !== "__new";
+      if (this.value === "__new") $("#f-newgroup").focus();
+    });
+    $("#f-cancel").addEventListener("click", closeModal);
+    if (d) $("#f-del").addEventListener("click", function () {
+      if (!confirm("“" + d.name + "”을(를) 목록에서 삭제할까요?")) return;
+      master.drugs = master.drugs.filter(function (x) { return x.id !== id; });
+      delete order.items[id];
+      saveMaster(); saveOrder(); closeModal(); render();
+      toast("삭제했습니다");
+    });
+
+    $("#f-ok").addEventListener("click", function () {
+      var name = $("#f-name").value.trim();
+      if (!name) { $("#f-name").focus(); toast("약물명을 입력해 주세요"); return; }
+      var g = $("#f-group").value;
+      if (g === "__new") {
+        g = $("#f-newgroup").value.trim();
+        if (!g) { $("#f-newgroup").focus(); toast("새 위치 이름을 입력해 주세요"); return; }
+        if ((master.groups || []).indexOf(g) < 0) master.groups = (master.groups || []).concat([g]);
+      }
+      var obj = {
+        id: d ? d.id : "u" + Date.now().toString(36),
+        name: name,
+        par: Math.max(0, Math.floor(Number($("#f-par").value) || 0)),
+        unit: $("#f-unit").value.trim(),
+        group: g || "기타",
+        note: $("#f-memo").value.trim()
+      };
+      if (d) master.drugs = master.drugs.map(function (x) { return x.id === d.id ? obj : x; });
+      else master.drugs.push(obj);
+      saveMaster(); closeModal(); render();
+      toast(d ? "수정했습니다" : "추가했습니다");
+    });
+
+    setTimeout(function () { if (!d) $("#f-name").focus(); }, 60);
+  }
+
+  /* ---------- menu ---------- */
+  $("#btn-menu").addEventListener("click", function () {
+    var saved = master.savedAt ? new Date(master.savedAt) : null;
+    openModal(
+      "<h2>메뉴</h2>" +
+      '<p class="lead">약물 목록은 이 기기에 자동 저장됩니다' +
+      (saved ? " · 마지막 수정 " + (saved.getMonth() + 1) + "/" + saved.getDate() + " " +
+        String(saved.getHours()).padStart(2, "0") + ":" + String(saved.getMinutes()).padStart(2, "0") : "") + "</p>" +
+      '<div class="menu-list">' +
+      '<button id="mn-manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 6.5h9M10.5 12h9M10.5 17.5h9"/><path d="M4.5 6.5h1.5M4.5 12h1.5M4.5 17.5h1.5"/></svg><span>약물 관리<span class="desc">약물 추가·수정·삭제, 구비수량과 순서 바꾸기</span></span></button>' +
+      '<button id="mn-save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg><span>기기 간 저장<span class="desc">약물 목록을 이 앱에 저장해 다른 기기에서도 보이게 합니다</span></span></button>' +
+      '<button id="mn-export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m8 10 4 4 4-4"/><path d="M5 20h14"/></svg><span>백업 내보내기<span class="desc">약물 목록을 JSON 파일로 저장</span></span></button>' +
+      '<button id="mn-import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V3"/><path d="m8 7 4-4 4 4"/><path d="M5 20h14"/></svg><span>백업 가져오기<span class="desc">저장해 둔 JSON 파일로 목록 복원</span></span></button>' +
+      '<button id="mn-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/></svg><span>주문 내역 CSV<span class="desc">위치·구비수량·주문수량을 표로 내보내기</span></span></button>' +
+      '<button id="mn-reset" class="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>주문 내역 지우기<span class="desc">담아둔 주문 수량을 모두 0으로</span></span></button>' +
+      "</div>" +
+      '<div class="actions"><button class="btn grow" id="mn-close">닫기</button></div>' +
+      '<input type="file" id="mn-file" accept="application/json,.json" hidden>'
+    );
+
+    $("#mn-close").addEventListener("click", closeModal);
+    $("#mn-manage").addEventListener("click", function () { closeModal(); go("manage"); });
+    $("#mn-save").addEventListener("click", function () { closeModal(); publishMaster(); });
+    $("#mn-export").addEventListener("click", function () {
+      offerFile("주사제_약물목록_" + stampFile() + ".json", JSON.stringify(master, null, 2), "application/json");
+    });
+    $("#mn-csv").addEventListener("click", function () {
+      offerFile("주사제_주문내역_" + stampFile() + ".csv", "﻿" + csvText(), "text/csv");
+    });
+    $("#mn-import").addEventListener("click", function () { $("#mn-file").click(); });
+    $("#mn-file").addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        try {
+          var obj = JSON.parse(r.result);
+          if (!obj || !Array.isArray(obj.drugs)) throw new Error("형식이 맞지 않습니다");
+          if (!confirm("현재 약물 목록을 파일 내용(" + obj.drugs.length + "종)으로 교체할까요?")) return;
+          master = { savedAt: Date.now(), groups: obj.groups || [], drugs: obj.drugs };
+          store.set(K_MASTER, master);
+          closeModal(); render();
+          toast("목록을 복원했습니다");
+        } catch (err) {
+          toast("파일을 읽지 못했습니다: " + err.message);
+        }
+      };
+      r.readAsText(f);
+    });
+    $("#mn-reset").addEventListener("click", function () {
+      if (!confirm("담아둔 주문 수량을 모두 지울까요?\n(약물 목록과 구비수량은 그대로 유지됩니다)")) return;
+      order = { startedAt: Date.now(), items: {} };
+      saveOrder(); closeModal(); go("count");
+      toast("주문 내역을 비웠습니다");
+    });
+  });
+
+  $("#btn-new").addEventListener("click", function () {
+    if (!Object.keys(order.items).length) { go("count"); toast("담긴 주문이 없습니다"); return; }
+    if (!confirm("담아둔 주문 수량을 모두 지울까요?")) return;
+    order = { startedAt: Date.now(), items: {} };
+    saveOrder(); go("count");
+    toast("주문 내역을 비웠습니다");
+  });
+
+  function stampFile() {
+    var d = new Date();
+    return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+  }
+
+  function csvText() {
+    var rows = [["보관 위치", "약물명", "구비수량", "단위", "주문수량", "메모"]];
+    master.drugs.forEach(function (d) {
+      rows.push([d.group || "", d.name || "", Number(d.par) || 0, d.unit || "", qty(d.id), d.note || ""]);
+    });
+    return rows.map(function (r) {
+      return r.map(function (v) {
+        v = String(v);
+        return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(",");
+    }).join("\r\n");
+  }
+
+  /* Save a generated file: uses the artifact downloads capability when hosted,
+     falls back to a plain download link when opened as a local file. */
+  function offerFile(filename, text, mime) {
+    if (window.__downloads) {
+      window.__downloads.save({ filename: filename, data: text })
+        .then(function () { toast("파일을 저장했습니다"); })
+        .catch(function () { toast("저장이 취소되었습니다"); });
+      return;
+    }
+    try {
+      var blob = new Blob([text], { type: mime + ";charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      toast("파일을 내려받았습니다");
+    } catch (e) {
+      copyText(text);
+    }
+  }
+
+  /* ---------- save the drug list back into this page ---------- */
+  function publishMaster() {
+    if (!window.__artifact) {
+      toast("이 화면에서는 기기 간 저장을 쓸 수 없습니다. 백업 내보내기를 이용하세요.");
+      return;
+    }
+    var css = document.getElementById("app-css").textContent;
+    var js = document.getElementById("app-js").textContent;
+    var payload = JSON.stringify({ savedAt: Date.now(), groups: master.groups || [], drugs: master.drugs })
+      .replace(/</g, "\\u003c");
+    var close = "<\/script>";
+
+    var doc = '<!DOCTYPE html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +
+      "<title>주사제 재고 체크</title>\n" +
+      '<link rel="preconnect" href="https://fonts.googleapis.com">\n' +
+      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' +
+      '<link rel="stylesheet" href="' + FONT_HREF + '">\n' +
+      '<style id="app-css">' + css + "</style>\n</head>\n<body>\n" +
+      SHELL + "\n" +
+      '<script id="app-data" type="application/json">' + payload + close + "\n" +
+      '<script id="app-js">' + js + close + "\n</body>\n</html>";
+
+    toast("저장하는 중…");
+    window.__artifact.publish(doc).then(function () {
+      toast("저장했습니다");
+    }).catch(function (err) {
+      toast(err && err.code === "conflict" ? "다른 곳에서 먼저 저장되었습니다" : "저장하지 못했습니다");
+    });
+  }
+
+  /* ---------- navigation ---------- */
+  $("#summary").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-go]");
+    if (b && !b.disabled) go(b.dataset.go);
+  });
+  $("#btn-back").addEventListener("click", function () { go("count"); });
+
+  /* ---------- capabilities (optional) ---------- */
+  if (window.claude && typeof window.claude.use === "function") {
+    window.claude.use("artifact").then(function (a) { if (a) window.__artifact = a; }).catch(function () {});
+    window.claude.use("downloads").then(function (d) { if (d) window.__downloads = d; }).catch(function () {});
+  }
+
+  render();
+})();
+</script>
